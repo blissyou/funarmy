@@ -1,0 +1,1043 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta
+    name="viewport"
+    content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover"
+  />
+  <title>예비군 현장 전민성 실시간 분석</title>
+  <style>
+    :root {
+      --bg: #f6f2ff;
+      --card: rgba(255, 255, 255, 0.84);
+      --card-strong: rgba(255, 255, 255, 0.94);
+      --text: #2c2140;
+      --muted: #7c7196;
+      --line: rgba(96, 74, 151, 0.12);
+      --primary: #ff7b54;
+      --primary-deep: #ef5f39;
+      --secondary: #7b68ee;
+      --accent: #ffd166;
+      --shadow: 0 18px 40px rgba(77, 53, 131, 0.14);
+      --radius-xl: 28px;
+      --radius-lg: 22px;
+      --safe-top: max(16px, env(safe-area-inset-top));
+      --safe-bottom: max(18px, env(safe-area-inset-bottom));
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html,
+    body {
+      margin: 0;
+      padding: 0;
+      min-height: 100%;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans KR", sans-serif;
+      background:
+        radial-gradient(circle at top left, rgba(255, 209, 102, 0.34), transparent 28%),
+        radial-gradient(circle at top right, rgba(123, 104, 238, 0.18), transparent 36%),
+        linear-gradient(180deg, var(--bg) 0%, #fffefb 100%);
+      color: var(--text);
+      overflow-x: hidden;
+      transition: background 500ms ease;
+    }
+
+    body.theme-shift {
+      background:
+        radial-gradient(circle at top left, rgba(255, 123, 84, 0.24), transparent 28%),
+        radial-gradient(circle at top right, rgba(123, 104, 238, 0.22), transparent 40%),
+        linear-gradient(180deg, #fff7ef 0%, #f7f2ff 100%);
+    }
+
+    button,
+    input,
+    select,
+    textarea {
+      font: inherit;
+    }
+
+    .app {
+      min-height: 100vh;
+      padding: var(--safe-top) 16px calc(110px + var(--safe-bottom));
+      position: relative;
+    }
+
+    .screen {
+      display: none;
+      animation: fadeUp 0.45s ease;
+    }
+
+    .screen.active {
+      display: block;
+    }
+
+    .center-wrap {
+      min-height: calc(100vh - var(--safe-top) - var(--safe-bottom) - 120px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .card {
+      width: 100%;
+      background: var(--card);
+      border: 1px solid var(--line);
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-radius: var(--radius-xl);
+      padding: 24px 18px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .card::after {
+      content: "";
+      position: absolute;
+      inset: auto -20% -58% auto;
+      width: 180px;
+      height: 180px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(255, 209, 102, 0.26), transparent 62%);
+      pointer-events: none;
+    }
+
+    .hero-card {
+      text-align: center;
+      padding: 34px 20px 28px;
+    }
+
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 12px;
+      border-radius: 999px;
+      background: rgba(123, 104, 238, 0.1);
+      color: var(--secondary);
+      font-size: 0.85rem;
+      font-weight: 700;
+      margin-bottom: 14px;
+    }
+
+    .hero-title,
+    .result-title {
+      margin: 0;
+      font-size: clamp(2rem, 8vw, 2.7rem);
+      line-height: 1.16;
+      letter-spacing: -0.04em;
+      word-break: keep-all;
+    }
+
+    .hero-sub,
+    .result-sub {
+      margin: 14px 0 0;
+      font-size: 1rem;
+      line-height: 1.6;
+      color: var(--muted);
+      word-break: keep-all;
+    }
+
+    .hero-note {
+      margin-top: 16px;
+      font-size: 0.84rem;
+      color: #9c8fb6;
+      line-height: 1.55;
+    }
+
+    .section-title {
+      margin: 0 0 8px;
+      font-size: 1.45rem;
+      font-weight: 800;
+      letter-spacing: -0.03em;
+    }
+
+    .section-desc {
+      margin: 0;
+      font-size: 0.98rem;
+      line-height: 1.55;
+      color: var(--muted);
+      word-break: keep-all;
+    }
+
+    .big-button,
+    .menu-button,
+    .choice-button,
+    .ghost-button,
+    .action-button {
+      width: 100%;
+      border: 0;
+      border-radius: 20px;
+      cursor: pointer;
+      user-select: none;
+      touch-action: manipulation;
+      transition: transform 160ms ease, box-shadow 160ms ease, background 160ms ease, opacity 160ms ease;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .big-button:active,
+    .menu-button:active,
+    .choice-button:active,
+    .ghost-button:active,
+    .action-button:active {
+      transform: scale(0.975);
+    }
+
+    .big-button,
+    .action-button.primary {
+      background: linear-gradient(135deg, var(--primary), var(--primary-deep));
+      color: white;
+      font-weight: 800;
+      font-size: 1.1rem;
+      padding: 18px 20px;
+      box-shadow: 0 14px 26px rgba(239, 95, 57, 0.25);
+    }
+
+    .big-button {
+      margin-top: 26px;
+    }
+
+    .action-button.secondary,
+    .ghost-button {
+      background: rgba(123, 104, 238, 0.1);
+      color: var(--secondary);
+      font-weight: 800;
+      padding: 16px 18px;
+    }
+
+    .menu-list {
+      display: grid;
+      gap: 14px;
+      margin-top: 20px;
+    }
+
+    .menu-button {
+      text-align: left;
+      padding: 18px;
+      background: var(--card-strong);
+      border: 1px solid var(--line);
+      box-shadow: 0 10px 24px rgba(77, 53, 131, 0.08);
+      min-height: 88px;
+    }
+
+    .menu-button.bump {
+      animation: bounceTap 0.32s ease;
+    }
+
+    .menu-button .button-title {
+      display: block;
+      font-size: 1.05rem;
+      font-weight: 800;
+      margin-bottom: 6px;
+      color: var(--text);
+    }
+
+    .menu-button .button-desc {
+      display: block;
+      font-size: 0.9rem;
+      line-height: 1.45;
+      color: var(--muted);
+      word-break: keep-all;
+    }
+
+    .output-card,
+    .quiz-card,
+    .confirm-card {
+      margin-top: 2px;
+      padding: 18px 16px;
+      border-radius: var(--radius-lg);
+      background: rgba(255, 255, 255, 0.78);
+      border: 1px solid rgba(96, 74, 151, 0.1);
+      box-shadow: 0 10px 24px rgba(77, 53, 131, 0.06);
+    }
+
+    .output-card.hidden,
+    .quiz-card.hidden,
+    .confirm-card.hidden {
+      display: none;
+    }
+
+    .output-badge {
+      display: inline-block;
+      padding: 7px 10px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 800;
+      color: white;
+      background: linear-gradient(135deg, var(--secondary), #5f4ad9);
+      margin-bottom: 12px;
+    }
+
+    .output-text,
+    .quiz-question,
+    .confirm-text {
+      margin: 0;
+      font-size: 1rem;
+      line-height: 1.6;
+      word-break: keep-all;
+    }
+
+    .output-text.animated,
+    .status-text.animated,
+    .confirm-text.animated {
+      animation: popIn 0.32s ease;
+    }
+
+    .quiz-progress {
+      font-size: 0.84rem;
+      color: var(--secondary);
+      font-weight: 800;
+      margin-bottom: 12px;
+    }
+
+    .choices {
+      display: grid;
+      gap: 10px;
+      margin-top: 14px;
+    }
+
+    .choice-button {
+      background: white;
+      border: 1px solid rgba(123, 104, 238, 0.16);
+      color: var(--text);
+      text-align: left;
+      padding: 16px;
+      font-size: 0.98rem;
+      font-weight: 700;
+      box-shadow: 0 8px 18px rgba(77, 53, 131, 0.05);
+    }
+
+    .choice-button.selected {
+      background: rgba(123, 104, 238, 0.12);
+      border-color: rgba(123, 104, 238, 0.34);
+    }
+
+    .status-text {
+      margin-top: 12px;
+      padding: 14px 15px;
+      border-radius: 18px;
+      background: rgba(255, 209, 102, 0.2);
+      color: #6e5411;
+      font-weight: 800;
+      line-height: 1.55;
+      transform-origin: center;
+    }
+
+    .status-text.shiver {
+      animation: shiver 0.28s ease;
+    }
+
+    .loading-card {
+      text-align: center;
+      padding: 30px 18px;
+    }
+
+    .loading-title {
+      margin: 8px 0 12px;
+      font-size: 1.55rem;
+      font-weight: 800;
+      letter-spacing: -0.03em;
+    }
+
+    .loading-sub {
+      margin: 0 0 20px;
+      color: var(--muted);
+      line-height: 1.55;
+    }
+
+    .progress-shell {
+      width: 100%;
+      height: 18px;
+      border-radius: 999px;
+      background: rgba(123, 104, 238, 0.12);
+      overflow: hidden;
+      position: relative;
+      border: 1px solid rgba(123, 104, 238, 0.08);
+    }
+
+    .progress-bar {
+      height: 100%;
+      width: 0%;
+      border-radius: inherit;
+      background: linear-gradient(90deg, var(--secondary), var(--primary));
+      transition: width 120ms linear;
+      position: relative;
+    }
+
+    .progress-bar::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(120deg, transparent 0%, rgba(255, 255, 255, 0.3) 50%, transparent 100%);
+      animation: barShine 1.2s linear infinite;
+    }
+
+    .progress-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 10px;
+      font-size: 0.9rem;
+      color: var(--muted);
+      font-weight: 700;
+    }
+
+    .delay-text {
+      margin-top: 16px;
+      min-height: 24px;
+      color: var(--primary-deep);
+      font-weight: 800;
+      line-height: 1.5;
+    }
+
+    .fixed-badge {
+      position: fixed;
+      z-index: 20;
+      top: calc(var(--safe-top) + 4px);
+      right: 14px;
+      padding: 10px 12px;
+      border-radius: 999px;
+      background: rgba(44, 33, 64, 0.84);
+      color: #fff;
+      font-size: 0.8rem;
+      font-weight: 800;
+      box-shadow: 0 10px 24px rgba(44, 33, 64, 0.2);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+    }
+
+    .fixed-badge::before {
+      content: "";
+      display: inline-block;
+      width: 8px;
+      height: 8px;
+      margin-right: 7px;
+      border-radius: 50%;
+      background: #50e3a4;
+      box-shadow: 0 0 0 6px rgba(80, 227, 164, 0.14);
+      animation: pulse 1.6s infinite;
+      vertical-align: middle;
+    }
+
+    .toast-wrap {
+      position: fixed;
+      left: 50%;
+      bottom: calc(18px + var(--safe-bottom));
+      transform: translateX(-50%);
+      width: calc(100% - 32px);
+      max-width: 420px;
+      z-index: 30;
+      display: grid;
+      gap: 10px;
+      pointer-events: none;
+    }
+
+    .toast {
+      background: rgba(44, 33, 64, 0.92);
+      color: #fff;
+      padding: 14px 16px;
+      border-radius: 18px;
+      box-shadow: 0 14px 30px rgba(44, 33, 64, 0.22);
+      font-size: 0.94rem;
+      line-height: 1.45;
+      animation: toastIn 0.28s ease, toastOut 0.28s ease 3.2s forwards;
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+    }
+
+    .scroll-notes {
+      margin-top: 18px;
+      display: grid;
+      gap: 12px;
+    }
+
+    .note-chip {
+      padding: 12px 14px;
+      border-radius: 16px;
+      background: rgba(255, 255, 255, 0.7);
+      border: 1px dashed rgba(123, 104, 238, 0.18);
+      color: var(--muted);
+      font-size: 0.9rem;
+      text-align: center;
+      opacity: 0.62;
+      transform: translateY(14px);
+      transition: opacity 320ms ease, transform 320ms ease;
+    }
+
+    .note-chip.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .final-actions {
+      display: grid;
+      gap: 12px;
+      margin-top: 22px;
+    }
+
+    .result-highlight {
+      margin-top: 18px;
+      padding: 16px;
+      border-radius: 22px;
+      background: linear-gradient(135deg, rgba(255, 123, 84, 0.12), rgba(255, 209, 102, 0.18));
+      border: 1px solid rgba(255, 123, 84, 0.12);
+      font-size: 1.08rem;
+      line-height: 1.65;
+      font-weight: 800;
+      word-break: keep-all;
+    }
+
+    .mini-caption {
+      margin-top: 14px;
+      font-size: 0.84rem;
+      color: #9a8db2;
+      line-height: 1.5;
+    }
+
+    @keyframes fadeUp {
+      from {
+        opacity: 0;
+        transform: translateY(16px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    @keyframes popIn {
+      0% {
+        opacity: 0;
+        transform: scale(0.96) translateY(8px);
+      }
+      100% {
+        opacity: 1;
+        transform: scale(1) translateY(0);
+      }
+    }
+
+    @keyframes bounceTap {
+      0% { transform: scale(1); }
+      45% { transform: scale(0.97); }
+      100% { transform: scale(1); }
+    }
+
+    @keyframes shiver {
+      0% { transform: translateX(0); }
+      25% { transform: translateX(-2px); }
+      50% { transform: translateX(2px); }
+      75% { transform: translateX(-1px); }
+      100% { transform: translateX(0); }
+    }
+
+    @keyframes pulse {
+      0% { transform: scale(0.95); opacity: 0.92; }
+      70% { transform: scale(1.12); opacity: 0.45; }
+      100% { transform: scale(0.95); opacity: 0.92; }
+    }
+
+    @keyframes barShine {
+      from { transform: translateX(-120%); }
+      to { transform: translateX(180%); }
+    }
+
+    @keyframes toastIn {
+      from {
+        opacity: 0;
+        transform: translateY(18px) scale(0.98);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
+    }
+
+    @keyframes toastOut {
+      to {
+        opacity: 0;
+        transform: translateY(16px) scale(0.98);
+      }
+    }
+
+    @media (min-width: 520px) {
+      .app {
+        max-width: 460px;
+        margin: 0 auto;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="fixed-badge">실시간 폰 보는 중</div>
+
+  <main class="app">
+    <section id="startScreen" class="screen active">
+      <div class="center-wrap">
+        <div class="card hero-card">
+          <div class="eyebrow">예비군 실시간 상황판</div>
+          <h1 class="hero-title">예비군 현장 전민성 실시간 분석</h1>
+          <p class="hero-sub">현재 확인된 행동: 휴대폰 보기</p>
+          <button id="startButton" class="big-button" type="button">분석 시작</button>
+          <p class="hero-note">※ 본 결과는 놀리기 위해 과장되었을 수 있음</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="loadingScreen" class="screen">
+      <div class="center-wrap">
+        <div class="card loading-card">
+          <div class="eyebrow">모바일 분석 엔진 작동 중</div>
+          <h2 class="loading-title">전민성 상태 분석 중...</h2>
+          <p class="loading-sub">예비군 현장 체감 집중도와 휴대폰 밀착도를 함께 계산하고 있습니다.</p>
+          <div class="progress-shell" aria-label="분석 진행률">
+            <div id="progressBar" class="progress-bar"></div>
+          </div>
+          <div class="progress-meta">
+            <span>분석 진행률</span>
+            <span id="progressText">0%</span>
+          </div>
+          <div id="delayText" class="delay-text"></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="mainScreen" class="screen">
+      <div class="card">
+        <div class="eyebrow">한 손 조작 최적화 완료</div>
+        <h2 class="section-title">오늘의 관찰 메뉴</h2>
+        <p class="section-desc">손가락으로 누를수록 더 정확해지는 척하는 전민성 분석 시스템입니다.</p>
+
+        <div class="menu-list">
+          <button id="measureButton" class="menu-button" type="button">
+            <span class="button-title">휴대폰 몰입도 측정</span>
+            <span class="button-desc">80% 아래는 거의 나오지 않는 매우 정직한 시스템</span>
+          </button>
+
+          <div id="measureOutput" class="output-card hidden">
+            <span class="output-badge">실시간 측정 결과</span>
+            <p id="measureText" class="output-text"></p>
+          </div>
+
+          <button id="quizButton" class="menu-button" type="button">
+            <span class="button-title">예비군 집중력 검사</span>
+            <span class="button-desc">크고 편한 선택 버튼으로 진행되는 모바일 전용 검사</span>
+          </button>
+
+          <div id="quizCard" class="quiz-card hidden">
+            <div id="quizProgress" class="quiz-progress"></div>
+            <p id="quizQuestion" class="quiz-question"></p>
+            <div id="quizChoices" class="choices"></div>
+          </div>
+
+          <button id="refreshButton" class="menu-button" type="button">
+            <span class="button-title">현재 상태 새로고침</span>
+            <span class="button-desc">지금 무엇을 보고 있는지 굳이 다시 확인해 드립니다</span>
+          </button>
+
+          <div id="statusOutput" class="output-card hidden">
+            <span class="output-badge" style="background: linear-gradient(135deg, #ffb703, #ff7b54);">현재 상태</span>
+            <div id="statusText" class="status-text"></div>
+          </div>
+
+          <button id="finalButton" class="menu-button" type="button">
+            <span class="button-title">최종 판정 보기</span>
+            <span class="button-desc">바로 보여주진 않음. 괜히 한 번 더 묻게 되는 장난 기능 포함</span>
+          </button>
+
+          <div id="confirmCard" class="confirm-card hidden">
+            <p id="confirmText" class="confirm-text"></p>
+            <div class="choices">
+              <button id="confirmAction" class="action-button primary" type="button">계속 보기</button>
+              <button id="confirmCancel" class="ghost-button" type="button">잠깐 마음의 준비하기</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="scroll-notes">
+          <div class="note-chip">지금도 보고 있지?</div>
+          <div class="note-chip">예비군보다 사이트에 더 집중한 듯</div>
+          <div class="note-chip">손가락 운동량만 증가 중</div>
+        </div>
+      </div>
+    </section>
+
+    <section id="resultScreen" class="screen">
+      <div class="center-wrap">
+        <div class="card hero-card">
+          <div class="eyebrow">최종 판정 완료</div>
+          <h2 class="result-title">최종 결론</h2>
+          <div class="result-highlight">전민성은 현재 예비군보다 휴대폰과 더 깊게 연결되어 있음</div>
+          <p class="result-sub">그래도 심심하니까 이해는 됨 ㅋㅋ</p>
+          <div class="final-actions">
+            <button id="restartButton" class="action-button primary" type="button">다시 측정하기</button>
+            <button id="teaseAgainButton" class="action-button secondary" type="button">친구답게 한 번 더 놀리기</button>
+          </div>
+          <p class="mini-caption">참고: 이 사이트를 오래 볼수록 전민성보다 당신의 집중력도 같이 흔들릴 수 있음</p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div id="toastWrap" class="toast-wrap" aria-live="polite" aria-atomic="true"></div>
+
+  <script>
+    (function () {
+      const screens = {
+        start: document.getElementById("startScreen"),
+        loading: document.getElementById("loadingScreen"),
+        main: document.getElementById("mainScreen"),
+        result: document.getElementById("resultScreen")
+      };
+
+      const startButton = document.getElementById("startButton");
+      const progressBar = document.getElementById("progressBar");
+      const progressText = document.getElementById("progressText");
+      const delayText = document.getElementById("delayText");
+
+      const measureButton = document.getElementById("measureButton");
+      const measureOutput = document.getElementById("measureOutput");
+      const measureText = document.getElementById("measureText");
+
+      const quizButton = document.getElementById("quizButton");
+      const quizCard = document.getElementById("quizCard");
+      const quizProgress = document.getElementById("quizProgress");
+      const quizQuestion = document.getElementById("quizQuestion");
+      const quizChoices = document.getElementById("quizChoices");
+
+      const refreshButton = document.getElementById("refreshButton");
+      const statusOutput = document.getElementById("statusOutput");
+      const statusText = document.getElementById("statusText");
+
+      const finalButton = document.getElementById("finalButton");
+      const confirmCard = document.getElementById("confirmCard");
+      const confirmText = document.getElementById("confirmText");
+      const confirmAction = document.getElementById("confirmAction");
+      const confirmCancel = document.getElementById("confirmCancel");
+
+      const restartButton = document.getElementById("restartButton");
+      const teaseAgainButton = document.getElementById("teaseAgainButton");
+
+      const toastWrap = document.getElementById("toastWrap");
+      const noteChips = document.querySelectorAll(".note-chip");
+
+      const immersionMessages = [
+        "훈련보다 화면 잠금 해제가 더 빠름",
+        "시선 고정 대상: 교관 아님, 액정임",
+        "몸은 예비군, 정신은 인터넷 속",
+        "알림 진동이 들리지 않아도 확인 습관은 유지 중",
+        "손가락 반응속도만 유독 정예병 수준",
+        "교관 목소리보다 배터리 퍼센트에 더 예민함"
+      ];
+
+      const statusMessages = [
+        "현재 상태: 카톡 확인 중",
+        "현재 상태: 시간 안 가서 화면만 보는 중",
+        "현재 상태: 배터리 잔량 확인 3회째",
+        "현재 상태: 알림 없는데 계속 내리는 중",
+        "현재 상태: 집중하는 척하며 인터넷 보는 중",
+        "현재 상태: 와이파이 안 되는데 괜히 켜보는 중",
+        "현재 상태: 무의식적으로 잠금 해제 반복 중"
+      ];
+
+      const toastMessages = [
+        "집중력 감지 실패",
+        "휴대폰 반응속도 매우 우수",
+        "훈련보다 알림창 우선 확인",
+        "스크롤 손맛은 이미 숙련 단계",
+        "시선 분석 결과: 화면 쪽으로 고정",
+        "전민성 데이터 수집 계속 진행 중"
+      ];
+
+      const hiddenTapMessages = [
+        "그만 눌러도 결과는 비슷함",
+        "전민성 데이터는 이미 충분함",
+        "아직도 추가 분석을 원함?",
+        "누를수록 휴대폰 친화도만 올라가는 중"
+      ];
+
+      const finalConfirmMessages = [
+        "정말 볼 거임?",
+        "상처받아도 책임 안 짐",
+        "그래도 볼 거임?"
+      ];
+
+      const quizData = [
+        {
+          question: "지금 가장 중요한 것은?",
+          choices: ["교관 설명", "훈련 태도", "배터리 잔량"]
+        },
+        {
+          question: "가장 자주 보는 방향은?",
+          choices: ["앞", "옆", "휴대폰 화면"]
+        },
+        {
+          question: "예비군 체감 시간 단축 방법은?",
+          choices: ["정신 집중", "자세 교정", "인터넷 보기"]
+        },
+        {
+          question: "손이 가장 빨라지는 순간은?",
+          choices: ["출석 체크", "호명 듣기", "알림창 내리기"]
+        }
+      ];
+
+      const quizResults = [
+        "판정 결과: 훈련 집중형이 아니라 휴대폰 생존형",
+        "당신은 예비군 적응보다 충전 타이밍 계산에 특화되어 있습니다",
+        "집중력보다 데이터 속도에 더 민감한 유형으로 분석되었습니다",
+        "현장 적응도보다 알림 확인 루틴 완성도가 높습니다"
+      ];
+
+      let loadingTimer = null;
+      let toastTimer = null;
+      let tapCount = 0;
+      let quizIndex = 0;
+      let finalStep = 0;
+
+      function showScreen(key) {
+        Object.values(screens).forEach((screen) => screen.classList.remove("active"));
+        screens[key].classList.add("active");
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      }
+
+      function randomInt(min, max) {
+        return Math.floor(Math.random() * (max - min + 1)) + min;
+      }
+
+      function pickRandom(list) {
+        return list[Math.floor(Math.random() * list.length)];
+      }
+
+      function animateText(el, text, extraClass) {
+        el.textContent = text;
+        el.classList.remove("animated");
+        el.classList.remove("shiver");
+        void el.offsetWidth;
+        el.classList.add("animated");
+        if (extraClass) {
+          el.classList.add(extraClass);
+        }
+      }
+
+      function pulseButton(button) {
+        button.classList.remove("bump");
+        void button.offsetWidth;
+        button.classList.add("bump");
+      }
+
+      function showToast(message) {
+        const toast = document.createElement("div");
+        toast.className = "toast";
+        toast.textContent = message;
+        toastWrap.appendChild(toast);
+
+        window.setTimeout(() => {
+          toast.remove();
+        }, 3600);
+      }
+
+      function beginToastLoop() {
+        if (toastTimer) {
+          clearInterval(toastTimer);
+        }
+
+        toastTimer = setInterval(() => {
+          showToast(pickRandom(toastMessages));
+          document.body.classList.toggle("theme-shift");
+        }, 5200);
+      }
+
+      function startLoading() {
+        showScreen("loading");
+        progressBar.style.width = "0%";
+        progressText.textContent = "0%";
+        delayText.textContent = "";
+
+        let current = 0;
+        let pausedAt99 = false;
+
+        if (loadingTimer) {
+          clearInterval(loadingTimer);
+        }
+
+        loadingTimer = setInterval(() => {
+          if (current < 99) {
+            current += current < 70 ? randomInt(4, 10) : randomInt(1, 4);
+            if (current > 99) {
+              current = 99;
+            }
+            progressBar.style.width = current + "%";
+            progressText.textContent = current + "%";
+          }
+
+          if (current === 99 && !pausedAt99) {
+            pausedAt99 = true;
+            delayText.textContent = "아직도 폰 보는 중이라 최종 분석 지연됨";
+
+            setTimeout(() => {
+              clearInterval(loadingTimer);
+              resetMainContent();
+              showScreen("main");
+              beginToastLoop();
+              showToast("분석 완료: 휴대폰 밀착 상태 확인됨");
+            }, 2000);
+          }
+        }, 120);
+      }
+
+      function resetMainContent() {
+        measureOutput.classList.add("hidden");
+        quizCard.classList.add("hidden");
+        statusOutput.classList.add("hidden");
+        confirmCard.classList.add("hidden");
+        quizIndex = 0;
+        finalStep = 0;
+        tapCount = 0;
+      }
+
+      function maybeShowHiddenTapToast() {
+        tapCount += 1;
+        if (tapCount > 0 && tapCount % 5 === 0) {
+          showToast(pickRandom(hiddenTapMessages));
+        }
+      }
+
+      function handleMeasure() {
+        pulseButton(measureButton);
+        const score = randomInt(80, 100);
+        const line = "휴대폰 몰입도 " + score + "% → " + pickRandom(immersionMessages);
+        measureOutput.classList.remove("hidden");
+        animateText(measureText, line);
+        maybeShowHiddenTapToast();
+      }
+
+      function renderQuizStep() {
+        quizCard.classList.remove("hidden");
+
+        if (quizIndex >= quizData.length) {
+          quizProgress.textContent = "검사 완료";
+          quizQuestion.textContent = pickRandom(quizResults);
+          quizChoices.innerHTML = "";
+
+          const resetBtn = document.createElement("button");
+          resetBtn.type = "button";
+          resetBtn.className = "action-button primary";
+          resetBtn.textContent = "한 번 더 검사하기";
+          resetBtn.addEventListener("click", () => {
+            quizIndex = 0;
+            renderQuizStep();
+          });
+
+          quizChoices.appendChild(resetBtn);
+          showToast("집중력 검사 결과 저장 완료");
+          maybeShowHiddenTapToast();
+          return;
+        }
+
+        const currentQuiz = quizData[quizIndex];
+        quizProgress.textContent = quizIndex + 1 + " / " + quizData.length + " 문항";
+        quizQuestion.textContent = currentQuiz.question;
+        quizChoices.innerHTML = "";
+
+        currentQuiz.choices.forEach((choice) => {
+          const button = document.createElement("button");
+          button.type = "button";
+          button.className = "choice-button";
+          button.textContent = choice;
+          button.addEventListener("click", () => {
+            button.classList.add("selected");
+            setTimeout(() => {
+              quizIndex += 1;
+              renderQuizStep();
+            }, 180);
+          });
+          quizChoices.appendChild(button);
+        });
+      }
+
+      function handleQuiz() {
+        pulseButton(quizButton);
+        renderQuizStep();
+      }
+
+      function handleRefreshStatus() {
+        pulseButton(refreshButton);
+        statusOutput.classList.remove("hidden");
+        animateText(statusText, pickRandom(statusMessages), "shiver");
+        maybeShowHiddenTapToast();
+      }
+
+      function openConfirmStep() {
+        confirmCard.classList.remove("hidden");
+        animateText(confirmText, finalConfirmMessages[finalStep]);
+        confirmAction.textContent = finalStep === finalConfirmMessages.length - 1 ? "최종 판정 보기" : "계속 보기";
+      }
+
+      function handleFinalButton() {
+        pulseButton(finalButton);
+        finalStep = 0;
+        openConfirmStep();
+        maybeShowHiddenTapToast();
+      }
+
+      function handleConfirmProgress() {
+        pulseButton(confirmAction);
+
+        if (finalStep < finalConfirmMessages.length - 1) {
+          finalStep += 1;
+          openConfirmStep();
+          return;
+        }
+
+        showScreen("result");
+        showToast("최종 결론 도착");
+      }
+
+      function observeNotes() {
+        const observer = new IntersectionObserver(
+          (entries) => {
+            entries.forEach((entry) => {
+              if (entry.isIntersecting) {
+                entry.target.classList.add("visible");
+              }
+            });
+          },
+          { threshold: 0.3 }
+        );
+
+        noteChips.forEach((note) => observer.observe(note));
+      }
+
+      startButton.addEventListener("click", startLoading);
+      measureButton.addEventListener("click", handleMeasure);
+      quizButton.addEventListener("click", handleQuiz);
+      refreshButton.addEventListener("click", handleRefreshStatus);
+      finalButton.addEventListener("click", handleFinalButton);
+
+      confirmAction.addEventListener("click", handleConfirmProgress);
+      confirmCancel.addEventListener("click", () => {
+        confirmCard.classList.add("hidden");
+        showToast("마음의 준비 시간 부여됨");
+      });
+
+      restartButton.addEventListener("click", () => {
+        resetMainContent();
+        startLoading();
+      });
+
+      teaseAgainButton.addEventListener("click", () => {
+        resetMainContent();
+        showScreen("main");
+        showToast("친구답게 다시 분석 모드로 복귀");
+      });
+
+      observeNotes();
+      showToast("실시간 분석 대기 중");
+    })();
+  </script>
+</body>
+</html>
